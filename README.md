@@ -75,33 +75,21 @@ Debug mode displays a detailed table with the following columns:
 
 ## Example Output
 
-**Normal mode:**
 ```
 ====================================================================================================
 MEMORY OVERCOMMITMENT ANALYSIS
 ====================================================================================================
-Guest Memory: 6.0 GiB
-Virt-Launcher Overhead: 200.0 MiB
-Virt-Launcher Requested Memory: 5.5 GiB
-Overcommitment Ratio: 113.0%
+Guest Memory: 258.9 GiB
+Virt-Launcher Overhead: 13.8 GiB
+Virt-Launcher Requested Memory: 142.0 GiB
+Overcommitment Ratio: 191.9%
 Requested Overcommitment Ratio: 200%
 
-Analyzed 2 VMs running in 2 namespaces
-```
+Analyzed 42 VMs running in 22 namespaces
 
-**Debug mode:**
-```
-VM Name                        Namespace            Guest Mem    Overhead     Virt-Launcher Req  Ratio
-====================================================================================================
-my-vm-1                        default               2.0 GiB      168.0 MiB    1.5 GiB            140.0%
-my-vm-2                        production            4.0 GiB      168.0 MiB    4.0 GiB            102.0%
-====================================================================================================
-TOTALS                                              6.0 GiB      336.0 MiB    5.5 GiB            113.0%
-
-Legend:
-Ratio = (Guest Memory + Virt-Launcher Overhead) / Virt-Launcher Requested Memory * 100
-Ratio = 100% means no overcommitment
-Ratio > 100% means memory overcommitment is enabled
+VMs with unusual overcommitment ratios:
+  ns1/vm1: (2.0 GiB+272.0 MiB)/2.3 GiB=100.0%
+  ns2/vm2: (128.0 MiB+208.0 MiB)/332.1 MiB=101.2%
 ```
 
 ## How It Works
