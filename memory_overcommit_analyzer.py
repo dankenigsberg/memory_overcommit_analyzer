@@ -456,7 +456,9 @@ def print_clean_results(memory_info_list: List[VMMemoryInfo]):
     outliers = detect_outliers(memory_info_list)
     if outliers:
         print("VMs with unusual overcommitment ratios:")
-        for outlier in outliers:
+        # Sort outliers by guest memory size (largest first)
+        sorted_outliers = sorted(outliers, key=lambda x: x.guest_memory, reverse=True)
+        for outlier in sorted_outliers:
             guest_mem = format_bytes(outlier.guest_memory)
             overhead = format_bytes(outlier.virt_launcher_overhead)
             requested = format_bytes(outlier.virt_launcher_requested)
