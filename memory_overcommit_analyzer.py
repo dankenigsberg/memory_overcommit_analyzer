@@ -457,7 +457,10 @@ def print_clean_results(memory_info_list: List[VMMemoryInfo]):
     if outliers:
         print("VMs with unusual overcommitment ratios:")
         for outlier in outliers:
-            print(f"  {outlier.namespace}/{outlier.vm_name}: {outlier.overcommit_ratio:.1f}%")
+            guest_mem = format_bytes(outlier.guest_memory)
+            overhead = format_bytes(outlier.virt_launcher_overhead)
+            requested = format_bytes(outlier.virt_launcher_requested)
+            print(f"  {outlier.namespace}/{outlier.vm_name}: ({guest_mem}+{overhead})/{requested}={outlier.overcommit_ratio:.1f}%")
         print()
 
 
