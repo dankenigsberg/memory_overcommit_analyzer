@@ -1,5 +1,6 @@
 # OpenShift VM Memory Overcommitment Analyzer
 
+
 This Python script analyzes memory overcommitment in OpenShift clusters by examining running VMs and their associated virt-launcher pods.
 
 ## Overview
@@ -46,18 +47,6 @@ kubectl cluster-info
 python memory_overcommit_analyzer.py
 ```
 
-### Output Formats
-
-**Table format (default):**
-```bash
-python memory_overcommit_analyzer.py --format table
-```
-
-**JSON format:**
-```bash
-python memory_overcommit_analyzer.py --format json
-```
-
 ### Filter by Namespace
 ```bash
 python memory_overcommit_analyzer.py --namespace my-vm-namespace
@@ -65,51 +54,68 @@ python memory_overcommit_analyzer.py --namespace my-vm-namespace
 
 ## Output Explanation
 
-### Table Format
-The script displays a table with the following columns:
+The script provides two output modes:
+
+**Normal mode (default):** Shows a clean summary with totals and cluster-wide information
+**Debug mode:** Shows detailed per-VM table followed by summary
+
+### Debug Mode
+```bash
+python memory_overcommit_analyzer.py --debug
+```
+
+Debug mode displays a detailed table with the following columns:
 
 - **VM Name**: Name of the virtual machine
 - **Namespace**: Kubernetes namespace containing the VM
 - **Guest Mem**: Memory allocated to the guest OS
+- **Overhead**: Calculated virt-launcher overhead
 - **Virt-Launcher Req**: Memory requested by the virt-launcher pod
-- **Overhead**: Estimated virt-launcher overhead (typically 100MB)
-- **Total Exposed**: Guest memory + virt-launcher overhead
-- **Ratio**: Overcommitment ratio
-
-### JSON Format
-Returns structured JSON data with both human-readable and byte values for all memory metrics.
+- **Ratio**: Overcommitment ratio as percentage
 
 ## Example Output
 
+**Normal mode:**
 ```
-========================================================================================================================
+====================================================================================================
 MEMORY OVERCOMMITMENT ANALYSIS
-========================================================================================================================
-VM Name                         Namespace             Guest Mem   Virt-Launcher Req   Overhead     Total Exposed    Ratio   
-------------------------------------------------------------------------------------------------------------------------
-my-vm-1                        default               2.0 GiB     1.5 GiB             100.0 MiB    2.1 GiB          1.40x   
-my-vm-2                        production            4.0 GiB     4.0 GiB             100.0 MiB    4.1 GiB          1.02x   
-------------------------------------------------------------------------------------------------------------------------
-TOTALS                                         6.0 GiB     5.5 GiB                     6.2 GiB          1.13x   
+====================================================================================================
+Guest Memory: 6.0 GiB
+Virt-Launcher Overhead: 200.0 MiB
+Virt-Launcher Requested Memory: 5.5 GiB
+Overcommitment Ratio: 113.0%
+Requested Overcommitment Ratio: 200%
+
+Analyzed 2 VMs running in 2 namespaces
+```
+
+**Debug mode:**
+```
+VM Name                        Namespace            Guest Mem    Overhead     Virt-Launcher Req  Ratio
+====================================================================================================
+my-vm-1                        default               2.0 GiB      168.0 MiB    1.5 GiB            140.0%
+my-vm-2                        production            4.0 GiB      168.0 MiB    4.0 GiB            102.0%
+====================================================================================================
+TOTALS                                              6.0 GiB      336.0 MiB    5.5 GiB            113.0%
 
 Legend:
-  Ratio = (Guest Memory + Virt-Launcher Overhead) / Virt-Launcher Requested Memory
-  Ratio = 1.0x means no overcommitment (100%)
-  Ratio > 1.0x means memory overcommitment is enabled
+Ratio = (Guest Memory + Virt-Launcher Overhead) / Virt-Launcher Requested Memory * 100
+Ratio = 100% means no overcommitment
+Ratio > 100% means memory overcommitment is enabled
 ```
 
 ## How It Works
 
 1. **VM Discovery**: Uses the KubeVirt Custom Resource Definition to find all VirtualMachine objects with status "Running"
 
-2. **Pod Matching**: For each VM, finds the corresponding virt-launcher pod by matching VM name patterns
+2. **Pod Matching**: Efficiently fetches all virt-launcher pods in a single API call and matches them to VMs
 
 3. **Memory Extraction**:
-   - Guest memory from VM spec resources.requests.memory
-   - Virt-launcher requested memory from pod spec containers[compute].resources.requests.memory
-   - Virt-launcher overhead estimated at 100MB (typical value)
+   - Guest memory from VM spec (domain.memory.guest, resources.requests.memory, or instancetype)
+   - Virt-launcher requested memory from the 'compute' container in the virt-launcher pod
+   - Virt-launcher overhead calculated based on QEMU requirements, CPU count, and device count
 
-4. **Calculation**: Computes the overcommitment ratio and formats results
+4. **Calculation**: Computes the overcommitment ratio as a percentage and identifies statistical outliers
 
 ## Troubleshooting
 
@@ -121,10 +127,10 @@ Legend:
 
 ### Debug Mode
 
-For more detailed output, you can modify the script to add debug logging or run with verbose Python:
+For detailed per-VM analysis, use the debug flag:
 
 ```bash
-python -v memory_overcommit_analyzer.py
+python memory_overcommit_analyzer.py --debug
 ```
 
 ## Notes
